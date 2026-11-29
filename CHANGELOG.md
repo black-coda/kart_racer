@@ -62,3 +62,47 @@
 - Developer created https://github.com/black-coda/kart_racer_core.git. Core is now standalone: removed `resolution: workspace` from its pubspec (root workspace no longer lists it — root `flutter pub get` / CI must not depend on a directory the root repo does not contain).
 - Core verified standalone: `dart pub get` resolves its own graph; `dart analyze`/`dart format` clean; `dart test` → 15 tests passed. Initial commit `63d56a1` pushed to origin/main; package history lives in its own CHANGELOG.md.
 - Root repo: recovered the M1 CHANGELOG entries and `kart_racer_flutter/.vscode/settings.json` from the earlier `81314ab` commit (which also held the core files and an accidental empty `.zshrc`); `kart_racer_core/` stays in `.gitignore`. AGENTS.md workspace/current-state sections updated.
+
+## 2026-11-25 — M1 step 5: track queries
+- Added `kart_racer_core/lib/src/track/track_queries.dart`: project a position onto the nearest centerline segment (segment index, clamped t, point, forward, signed lateral distance), plus `signedDistanceFromCenter` and `isInsideTrack`. XZ-only, deterministic first-minimum scan, sign convention matches the wall offsets. Exported from `kart_racer_core.dart`.
+- Added `test/track_queries_test.dart` (10 tests): projection on/along/off the loop, segment clamping, left/right sign, Y ignored, inside/outside/border, no input mutation.
+- Verified in `kart_racer_core/`: `dart analyze --fatal-infos` clean, `dart format` clean, `dart test` → 25 tests passed; imports only `vector_math_64` (hard rule 3).
+
+## 2026-11-27 — M1 step 6: wall collision
+- Added `kart_racer_core/lib/src/track/wall_collision.dart`: pure `resolveWallCollision(state, track, params)` — clamp position back to the road edge (same edge as `isInsideTrack`) and scrub speed by `1 - wallFriction` on contact. New `VehicleParams.wallFriction = 0.5`. Decision: `step()` stays track-free; the simulation host applies `step` then `resolveWallCollision` per tick.
+- Added `test/wall_collision_test.dart` (9 tests): edge clamping both sides, speed scrub, no-hit/idempotency/no-mutation, 90-tick wall-drive keeps the kart on the track, determinism.
+- Verified in `kart_racer_core/`: `dart analyze --fatal-infos` clean, `dart format` clean, `dart test` → 35 tests passed.
+
+## 2026-11-27 — M1 step 7: checkpoints and lap logic
+- Added `kart_racer_core/lib/src/race/race_state.dart`: immutable `RaceState` + pure `updateRaceProgress` — arc-interval crossing detection with order enforcement (only the next checkpoint counts), jump rejection (an update spanning two gates credits nothing; skipped gates stay pending), seam wrap for the arc-0 finish gate, backward movement ignored. Lap completes on crossing checkpoint 0 after all others.
+- Added `loopLength`, `arcLengthAt`, `pointAtArc` to `track_queries.dart` (used by race logic, tests, later M3 bots).
+- Added `test/race_state_test.dart` (10 tests) and `test/scripted_lap_test.dart` — full step→walls→checkpoints pipeline completes a lap in 380 ticks = 12.67 s while staying on the road.
+- Verified in `kart_racer_core/`: `dart analyze --fatal-infos` clean, `dart format` clean, `dart test` → 46 tests passed.
+
+## 2026-11-27 — M1 step 8: determinism tests
+- Added `kart_racer_core/test/determinism_test.dart` + `test/golden/determinism_golden.json`: fixed 900-tick formula input log (no Random/seed) run through step → walls → checkpoints twice for bit-identical final state, plus a golden comparison (1e-9 tolerance per APP.md determinism rule 5; mismatch prints paste-ready JSON). Golden freezes final state and the counters `wallHits: 733` / `checkpointsCredited: 0`.
+- Verified in `kart_racer_core/`: `dart analyze --fatal-infos` clean, `dart format` clean, `dart test` → 48 tests passed.
+
+## 2026-11-27 — M1 step 9: headless lap script
+- Added `kart_racer_core/bin/lap_time.dart` (APP.md M1 acceptance criterion): headless scripted run printing lap time. Real output: `lap time: 12.67 s`, `ticks: 380 at 30 Hz`, `top speed: 19.9 m/s`, `wall hits: 0`.
+- Verified in `kart_racer_core/`: `dart analyze --fatal-infos` clean, `dart format` clean, `dart test` → 48 tests passed, `dart run bin/lap_time.dart` exits 0.
+
+## 2026-11-27 — M1 complete: guide.html report + status tracker
+- Wrote the M1 report in `guide.html` (repo root): badge Complete, goal, completed work (9 steps), 7 decisions, verification with real command output, all 9 acceptance criteria checked, remaining-work note (tuning pass is M3, M2 waits for developer confirmation). Header "Last updated" moved to 2026-11-27.
+- Checked `M1: Core package (headless simulation, tests)` in the APP.md status tracker.
+
+## 2026-11-28 — M2 step 1: VERIFY Serverpod 4 streaming API (no code)
+- Fetched the official Serverpod 4.1.0 streaming docs: an endpoint method with a `Stream` return type and/or `Stream` parameter is a streaming method; typed end to end; the client call returns a `Stream<T>` directly; each call gets its own Session that closes with the call; WebSocket loss closes both sides; auth is validated when the stream opens; ping interval 30 s (SERVERPOD_WEBSOCKET_PING_INTERVAL); connection failures throw `MethodStreamException` subtypes.
+- Inspected this workspace: models are `.spy.yaml` files next to their feature code under `lib/src/` (example: `greetings/greeting.spy.yaml`, `class:` + `fields:`), regenerated into server and client by `serverpod generate` (`config/generator.yaml` points `client_package_path` at `../kart_racer_client`). Generated client already exposes `streamingConnectionTimeout` / `disconnectStreamsOnLostInternetConnection`.
+- Decision: M2 will use a streaming method with `Stream<PlayerInput>` in and `Stream<RaceSnapshot>` out (APP.md minimum message set), with a protocol version in the join message. Next step: define the protocol YAML and run generate.
+
+## 2026-11-28 — M2 step 2: protocol messages defined + generated
+- Added 7 model files under `kart_racer_server/lib/src/race/` (project convention: `.spy.yaml` next to the feature code): `PlayerInput` (sequence, tick, throttle, steering, brake, drift), `Vec3` (shared x/y/z), `PlayerSnapshot` (playerId, lastProcessedInputSequence, position, heading, velocity, lap, nextCheckpoint), `RaceSnapshot` (serverTick, players), `RaceEvent` + `RaceEventType` enum (countdown, start, lapCompleted, finished, playerLeft — APP.md section 4 minimum set), and the `ProtocolMismatch` exception (message, serverProtocolVersion) for the join handshake. No core-package types on the wire (section 4 separation).
+- Verified enum/exception syntax against the current Serverpod 4.1.0 model docs first (`enum:`/`values:`, `exception:`/`fields:`, models anywhere under `lib/`).
+- Ran `serverpod generate` (CLI fallback: no `serverpod` MCP in this session; global serverpod_cli 4.1.2 at `~/.pub-cache/bin/serverpod`, not on PATH). Generated 7 classes into `lib/src/generated/race/` (server) and `kart_racer_client/lib/src/protocol/race/` (client), registered in `protocol.dart`.
+- Verified: `dart analyze --fatal-infos` and `dart format --set-exit-if-changed .` clean in `kart_racer_server`; `dart analyze --fatal-infos` clean in `kart_racer_client`.
+
+## 2026-11-29 — M2 step 3: RaceRoom with 30 Hz timer
+- Added `kart_racer_server/lib/src/race/race_room.dart`: `RaceRoom` holds players in join order (a list, never a hash set), a `Timer.periodic` at 30 Hz (`Duration(microseconds: 33333)`), a tick counter, and a broadcast `Stream<RaceSnapshot>`. Methods: `addPlayer`/`removePlayer` (idempotent), `applyInput` (records latest input per player), `start`/`stop`/`dispose`. Fake simulation per tick: throttle integrates +Z at 10 m/s, steering integrates +X at 5 m/s, `lastProcessedInputSequence` echoes the input's sequence — placeholders fill lap/checkpoint/heading (APP.md M2: measure networking, not physics). Note recorded in code: hard rule 5 constrains kart_racer_core only; the server owns real time.
+- Added `test/race_room_test.dart` (4 tests): join-order/idempotent add/unknown-input ignore, snapshots acknowledge input seq 42 and integrate position, cadence ≈30 Hz (loose 5–20 ticks per 350 ms for CI), stop freezes ticks and dispose closes the stream.
+- Verified: `dart analyze --fatal-infos` + `dart format` clean; full `dart test` in `kart_racer_server` → 5 tests passed (4 new + greeting integration). One fix during the step: replaced a broken helper reference (`_fakeSnapshotFor`) and an inline-closure list with a straight `for` loop in `_advanceFakePlayers`.

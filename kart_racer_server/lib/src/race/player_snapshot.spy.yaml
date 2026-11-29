@@ -1,0 +1,17 @@
+### The server's view of one kart at one server tick.
+class: PlayerSnapshot
+fields:
+  ### Stable id of the player controlling this kart.
+  playerId: String
+  ### Highest input sequence number the server processed for this player.
+  lastProcessedInputSequence: int
+  ### Kart position in world space.
+  position: Vec3
+  ### Yaw about +Y in radians: 0 faces +Z, positive turns toward +X.
+  heading: double
+  ### World-space velocity in meters per second.
+  velocity: Vec3
+  ### Completed laps.
+  lap: int
+  ### Index of the next checkpoint for this player.
+  nextCheckpoint: int

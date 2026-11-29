@@ -1,0 +1,10 @@
+### A 3D point or direction on the wire.
+### Axes match the core package: X right, Y up, Z forward; units are meters.
+class: Vec3
+fields:
+  ### Position along the X axis in meters.
+  x: double
+  ### Position along the Y axis in meters.
+  y: double
+  ### Position along the Z axis in meters.
+  z: double

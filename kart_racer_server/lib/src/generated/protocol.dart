@@ -18,7 +18,21 @@ import 'package:serverpod_auth_core_server/serverpod_auth_core_server.dart'
 import 'package:serverpod_auth_idp_server/serverpod_auth_idp_server.dart'
     as _iais;
 import 'greetings/greeting.dart' as _izw8z7ou;
+import 'race/player_input.dart' as _if6bvqye;
+import 'race/player_snapshot.dart' as _ie64v758;
+import 'race/protocol_mismatch.dart' as _in3c79lg;
+import 'race/race_event.dart' as _iinkqq6x;
+import 'race/race_event_type.dart' as _i3ge4qk3;
+import 'race/race_snapshot.dart' as _idqjsngs;
+import 'race/vec3.dart' as _idn4lfqq;
 export 'greetings/greeting.dart';
+export 'race/player_input.dart';
+export 'race/player_snapshot.dart';
+export 'race/protocol_mismatch.dart';
+export 'race/race_event.dart';
+export 'race/race_event_type.dart';
+export 'race/race_snapshot.dart';
+export 'race/vec3.dart';
 
 class Protocol extends _is.DatabaseSerializationManager
     implements _is.DatabaseProtocolDeserializationProvider {
@@ -34,14 +48,38 @@ class Protocol extends _is.DatabaseSerializationManager
         this,
         types: const [
           _is.getType<_izw8z7ou.Greeting>,
+          _is.getType<_if6bvqye.PlayerInput>,
+          _is.getType<_ie64v758.PlayerSnapshot>,
+          _is.getType<_in3c79lg.ProtocolMismatch>,
+          _is.getType<_iinkqq6x.RaceEvent>,
+          _is.getType<_i3ge4qk3.RaceEventType>,
+          _is.getType<_idqjsngs.RaceSnapshot>,
+          _is.getType<_idn4lfqq.Vec3>,
           _is.getType<_izw8z7ou.Greeting?>,
+          _is.getType<_if6bvqye.PlayerInput?>,
+          _is.getType<_ie64v758.PlayerSnapshot?>,
+          _is.getType<_in3c79lg.ProtocolMismatch?>,
+          _is.getType<_iinkqq6x.RaceEvent?>,
+          _is.getType<_i3ge4qk3.RaceEventType?>,
+          _is.getType<_idqjsngs.RaceSnapshot?>,
+          _is.getType<_idn4lfqq.Vec3?>,
+          _is.getType<List<_ie64v758.PlayerSnapshot>>,
         ],
         modules: const [
           _iais.Protocol.new,
           _iacs.Protocol.new,
           _isp.Protocol.new,
         ],
-        classNames: const ['Greeting'],
+        classNames: const [
+          'Greeting',
+          'PlayerInput',
+          'PlayerSnapshot',
+          'ProtocolMismatch',
+          'RaceEvent',
+          'RaceEventType',
+          'RaceSnapshot',
+          'Vec3',
+        ],
       );
 
   static List<_isp.TableDefinition> get targetTableDefinitions => [
@@ -80,8 +118,59 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == _izw8z7ou.Greeting) {
       return _izw8z7ou.Greeting.fromJson(data) as T;
     }
+    if (t == _if6bvqye.PlayerInput) {
+      return _if6bvqye.PlayerInput.fromJson(data) as T;
+    }
+    if (t == _ie64v758.PlayerSnapshot) {
+      return _ie64v758.PlayerSnapshot.fromJson(data) as T;
+    }
+    if (t == _in3c79lg.ProtocolMismatch) {
+      return _in3c79lg.ProtocolMismatch.fromJson(data) as T;
+    }
+    if (t == _iinkqq6x.RaceEvent) {
+      return _iinkqq6x.RaceEvent.fromJson(data) as T;
+    }
+    if (t == _i3ge4qk3.RaceEventType) {
+      return _i3ge4qk3.RaceEventType.fromJson(data) as T;
+    }
+    if (t == _idqjsngs.RaceSnapshot) {
+      return _idqjsngs.RaceSnapshot.fromJson(data) as T;
+    }
+    if (t == _idn4lfqq.Vec3) {
+      return _idn4lfqq.Vec3.fromJson(data) as T;
+    }
     if (t == _is.getType<_izw8z7ou.Greeting?>()) {
       return (data != null ? _izw8z7ou.Greeting.fromJson(data) : null) as T;
+    }
+    if (t == _is.getType<_if6bvqye.PlayerInput?>()) {
+      return (data != null ? _if6bvqye.PlayerInput.fromJson(data) : null) as T;
+    }
+    if (t == _is.getType<_ie64v758.PlayerSnapshot?>()) {
+      return (data != null ? _ie64v758.PlayerSnapshot.fromJson(data) : null)
+          as T;
+    }
+    if (t == _is.getType<_in3c79lg.ProtocolMismatch?>()) {
+      return (data != null ? _in3c79lg.ProtocolMismatch.fromJson(data) : null)
+          as T;
+    }
+    if (t == _is.getType<_iinkqq6x.RaceEvent?>()) {
+      return (data != null ? _iinkqq6x.RaceEvent.fromJson(data) : null) as T;
+    }
+    if (t == _is.getType<_i3ge4qk3.RaceEventType?>()) {
+      return (data != null ? _i3ge4qk3.RaceEventType.fromJson(data) : null)
+          as T;
+    }
+    if (t == _is.getType<_idqjsngs.RaceSnapshot?>()) {
+      return (data != null ? _idqjsngs.RaceSnapshot.fromJson(data) : null) as T;
+    }
+    if (t == _is.getType<_idn4lfqq.Vec3?>()) {
+      return (data != null ? _idn4lfqq.Vec3.fromJson(data) : null) as T;
+    }
+    if (t == List<_ie64v758.PlayerSnapshot>) {
+      return (data as List)
+              .map((e) => deserialize<_ie64v758.PlayerSnapshot>(e))
+              .toList()
+          as T;
     }
     final modules = deserializationMetadata.modulesForDeserialization(
       t,
@@ -99,6 +188,13 @@ class Protocol extends _is.DatabaseSerializationManager
   static String? getClassNameForType(Type type) {
     return switch (type) {
       _izw8z7ou.Greeting => 'Greeting',
+      _if6bvqye.PlayerInput => 'PlayerInput',
+      _ie64v758.PlayerSnapshot => 'PlayerSnapshot',
+      _in3c79lg.ProtocolMismatch => 'ProtocolMismatch',
+      _iinkqq6x.RaceEvent => 'RaceEvent',
+      _i3ge4qk3.RaceEventType => 'RaceEventType',
+      _idqjsngs.RaceSnapshot => 'RaceSnapshot',
+      _idn4lfqq.Vec3 => 'Vec3',
       _ => null,
     };
   }
@@ -115,6 +211,20 @@ class Protocol extends _is.DatabaseSerializationManager
     switch (data) {
       case _izw8z7ou.Greeting():
         return 'Greeting';
+      case _if6bvqye.PlayerInput():
+        return 'PlayerInput';
+      case _ie64v758.PlayerSnapshot():
+        return 'PlayerSnapshot';
+      case _in3c79lg.ProtocolMismatch():
+        return 'ProtocolMismatch';
+      case _iinkqq6x.RaceEvent():
+        return 'RaceEvent';
+      case _i3ge4qk3.RaceEventType():
+        return 'RaceEventType';
+      case _idqjsngs.RaceSnapshot():
+        return 'RaceSnapshot';
+      case _idn4lfqq.Vec3():
+        return 'Vec3';
     }
     className = _iais.Protocol().getClassNameForObject(data);
     if (className != null) {
@@ -143,6 +253,27 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (dataClassName == 'Greeting') {
       return deserialize<_izw8z7ou.Greeting>(data['data']);
+    }
+    if (dataClassName == 'PlayerInput') {
+      return deserialize<_if6bvqye.PlayerInput>(data['data']);
+    }
+    if (dataClassName == 'PlayerSnapshot') {
+      return deserialize<_ie64v758.PlayerSnapshot>(data['data']);
+    }
+    if (dataClassName == 'ProtocolMismatch') {
+      return deserialize<_in3c79lg.ProtocolMismatch>(data['data']);
+    }
+    if (dataClassName == 'RaceEvent') {
+      return deserialize<_iinkqq6x.RaceEvent>(data['data']);
+    }
+    if (dataClassName == 'RaceEventType') {
+      return deserialize<_i3ge4qk3.RaceEventType>(data['data']);
+    }
+    if (dataClassName == 'RaceSnapshot') {
+      return deserialize<_idqjsngs.RaceSnapshot>(data['data']);
+    }
+    if (dataClassName == 'Vec3') {
+      return deserialize<_idn4lfqq.Vec3>(data['data']);
     }
     if (dataClassName.startsWith('serverpod_auth_idp.')) {
       return _iais.Protocol().deserializeByClassName({

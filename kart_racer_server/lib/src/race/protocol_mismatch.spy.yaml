@@ -1,0 +1,9 @@
+### Refused join: the client's protocol version does not match the
+### server's. Thrown from the streaming join method; travels over the
+### stream as a typed error and closes the call.
+exception: ProtocolMismatch
+fields:
+  ### What went wrong.
+  message: String
+  ### Protocol version the server speaks.
+  serverProtocolVersion: int

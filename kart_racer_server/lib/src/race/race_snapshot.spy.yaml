@@ -1,0 +1,7 @@
+### One server tick of game state. Sent from the server to the clients.
+class: RaceSnapshot
+fields:
+  ### Server simulation tick, counted from room start.
+  serverTick: int
+  ### State of every kart in the room.
+  players: List<PlayerSnapshot>

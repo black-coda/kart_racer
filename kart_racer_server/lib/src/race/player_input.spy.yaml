@@ -1,0 +1,15 @@
+### One tick of driver intent. Sent from the client to the server.
+class: PlayerInput
+fields:
+  ### Input sequence number, counted per client from 0.
+  sequence: int
+  ### Client simulation tick that produced this input.
+  tick: int
+  ### Throttle from 0.0 to 1.0.
+  throttle: double
+  ### Steering from -1.0 (full left) to 1.0 (full right).
+  steering: double
+  ### Brake from 0.0 to 1.0.
+  brake: double
+  ### Whether the drift button is held.
+  drift: bool

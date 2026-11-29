@@ -11,7 +11,7 @@ Read this whole file before doing anything. Re-read the "Working protocol" and "
 Update this list at the end of every completed step. Do not start a milestone until the one before it is checked and the developer has confirmed.
  
 - [x] M0: Feasibility spike (renderer on macOS/desktop and a real Android phone)
-- [ ] M1: Core package (headless simulation, tests)
+- [x] M1: Core package (headless simulation, tests)
 - [ ] M2: Network spike (can Serverpod host race rooms?)
 - [ ] M3: Single-player prototype (playable lap with bots)
 - [ ] M4: Multiplayer race

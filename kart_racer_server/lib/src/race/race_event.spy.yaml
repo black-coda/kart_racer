@@ -1,0 +1,13 @@
+### A one-time race event. Only some fields apply to some event types:
+### countdownSeconds is set for countdown, playerId for lapCompleted,
+### finished and playerLeft.
+class: RaceEvent
+fields:
+  ### Which event happened.
+  type: RaceEventType
+  ### Player the event is about; null for countdown and start.
+  playerId: String?
+  ### Remaining countdown seconds; set for countdown events only.
+  countdownSeconds: int?
+  ### Laps completed by the player; set for lapCompleted events only.
+  lap: int?

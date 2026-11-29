@@ -1,0 +1,8 @@
+### Race lifecycle events from the minimum message set in APP.md section 4.
+enum: RaceEventType
+values:
+  - countdown
+  - start
+  - lapCompleted
+  - finished
+  - playerLeft

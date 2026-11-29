@@ -138,7 +138,7 @@
   <div class="wrap">
     <h1>Kart Racer — Milestone Guide</h1>
     <p class="subtitle">A detailed report of the work done at each milestone.</p>
-    <p class="meta">Last updated: 2026-11-25 &middot; Reports use ASD-STE100 Simplified Technical English (Issue 9)</p>
+    <p class="meta">Last updated: 2026-11-27 &middot; Reports use ASD-STE100 Simplified Technical English (Issue 9)</p>
   </div>
 </header>
 
@@ -224,9 +224,68 @@
   <section class="milestone" id="m1">
     <div class="m-head">
       <h2>M1: Core package (headless simulation)</h2>
-      <span class="badge not-started">Not started</span>
+      <span class="badge complete">Complete</span>
     </div>
-    <p class="placeholder">This milestone starts after M0 is complete. The report will record the work here when the milestone ends.</p>
+    <p class="m-dates">Started: 2026-11-25 · Completed: 2026-11-27</p>
+
+    <h3>Goal</h3>
+    <p>Build a pure-Dart simulation that drives a kart around a track and counts a lap. The package has no graphics and no network. The simulation is deterministic and runs at a fixed step.</p>
+
+    <h3>Completed work</h3>
+    <ul>
+      <li>Created the package <code>kart_racer_core</code> with <code>vector_math</code> as the only runtime dependency. The package lives in its own git repository, by the developer’s decision.</li>
+      <li>Added the vehicle data types <code>VehicleInput</code>, <code>VehicleState</code>, and <code>VehicleParams</code>.</li>
+      <li>Added <code>step()</code>: a pure fixed-step handling model. One step is 1/30 second. It covers throttle, drag, braking, a top-speed cap, and speed-dependent steering.</li>
+      <li>Added <code>TrackData</code> and a hand-written stadium test track. The track data defines the centerline, the width, four checkpoints, and both wall edges.</li>
+      <li>Added track queries: the nearest centerline point, the signed side distance, the on-track test, and the arc length along the loop.</li>
+      <li>Added the wall response: it clamps the kart back to the road edge and scrubs speed on contact.</li>
+      <li>Added <code>RaceState</code> and the checkpoint and lap logic. Checkpoints count in order, and a lap counts only after all checkpoints.</li>
+      <li>Added a headless lap script, <code>bin/lap_time.dart</code>. It prints the lap time of a scripted run.</li>
+      <li>Added 48 tests. They include the required determinism tests: one input log run twice gives an identical result, and a golden test compares against a saved result.</li>
+      <li>Appended a changelog entry at the end of every step, in the root file and in the package.</li>
+    </ul>
+
+    <h3>Decisions</h3>
+    <ul>
+      <li>The package imports <code>vector_math/vector_math_64.dart</code>, not <code>vector_math.dart</code>. The default entrypoint stores values in 32-bit floats, which rounded track points and failed a distance test.</li>
+      <li><code>step()</code> does not take the track. The caller applies the wall response after <code>step()</code>. This keeps the vehicle model testable without a track.</li>
+      <li>The wall response uses the centerline and the road width. Both are explicit track data. The wall polylines stay available for a more exact response later.</li>
+      <li>Checkpoint 0 is the start/finish gate. A kart starts on it, so the first gate to cross is checkpoint 1. The lap sequence is 1, 2, 3, then 0.</li>
+      <li>One update that spans two checkpoints is a jump. It credits nothing. A skipped gate must be crossed properly later.</li>
+      <li>The golden test compares with a tolerance of 1e-9. APP.md rule 5 allows tiny math differences between CPU architectures. The two-runs test proves exact equality on one machine.</li>
+      <li>The input log comes from a formula, not from <code>Random()</code>. This follows hard rule 5 and removes any seed to manage.</li>
+    </ul>
+
+    <h3>Verification</h3>
+    <p>The team ran these commands in <code>kart_racer_core</code>:</p>
+    <pre><code>dart analyze --fatal-infos
+dart format --set-exit-if-changed .
+dart test
+dart run bin/lap_time.dart</code></pre>
+    <ul>
+      <li><code>dart analyze</code> reports no problems.</li>
+      <li><code>dart format</code> changes no files.</li>
+      <li><code>dart test</code> passes all 48 tests.</li>
+      <li>The lap script prints: lap time 12.67 s, 380 ticks at 30 Hz, top speed 19.9 m/s, wall hits 0.</li>
+      <li>A search for Flutter, Serverpod, and flutter_scene imports in <code>lib</code>, <code>bin</code>, <code>test</code>, and <code>pubspec.yaml</code> finds nothing.</li>
+      <li>The scripted lap test checks on every tick that the kart stays inside the track. It passes.</li>
+    </ul>
+
+    <h3>Acceptance criteria</h3>
+    <ul class="criteria">
+      <li class="done"><code>dart test</code> passes in <code>kart_racer_core</code>. Result: 48 tests pass.</li>
+      <li class="done">A headless script prints a lap time for a scripted run. Result: 12.67 s.</li>
+      <li class="done">The package has no Flutter or Serverpod imports. Checked in <code>pubspec.yaml</code> and in all imports.</li>
+      <li class="done">Straight-line acceleration reaches the top speed and does not exceed it.</li>
+      <li class="done">Steering at speed changes the heading. Steering at standstill does not.</li>
+      <li class="done">A scripted input sequence completes one lap and the lap count is 1.</li>
+      <li class="done">Skipping a checkpoint prevents the lap from counting.</li>
+      <li class="done">The determinism test runs one input log twice and gets an identical final state, and a golden test compares against a saved result.</li>
+      <li class="done">Wall collision keeps the kart on the track.</li>
+    </ul>
+
+    <h3>Remaining work</h3>
+    <p>M1 is complete. The M3 tuning pass will change <code>VehicleParams</code> and the golden file together. The M2 network spike starts after the developer confirms this milestone.</p>
   </section>
 
   <section class="milestone" id="m2">
