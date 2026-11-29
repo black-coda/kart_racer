@@ -15,6 +15,10 @@ import 'dart:async' as _ida;
 import 'dart:io' as _idi;
 import 'package:kart_racer_server/src/generated/greetings/greeting.dart'
     as _ij6ax68h;
+import 'package:kart_racer_server/src/generated/race/player_input.dart'
+    as _isr5c8r9;
+import 'package:kart_racer_server/src/generated/race/race_snapshot.dart'
+    as _iu6djwce;
 import 'package:serverpod/serverpod.dart' as _is;
 import 'package:serverpod_auth_core_server/serverpod_auth_core_server.dart'
     as _iacs;
@@ -159,6 +163,8 @@ class TestEndpoints {
   late final _JwtRefreshEndpoint jwtRefresh;
 
   late final _GreetingEndpoint greeting;
+
+  late final _RaceEndpoint race;
 }
 
 class _InternalTestEndpoints extends TestEndpoints
@@ -177,6 +183,10 @@ class _InternalTestEndpoints extends TestEndpoints
       serializationManager,
     );
     greeting = _GreetingEndpoint(
+      endpoints,
+      serializationManager,
+    );
+    race = _RaceEndpoint(
       endpoints,
       serializationManager,
     );
@@ -672,5 +682,54 @@ class _GreetingEndpoint {
         await _localUniqueSession.close();
       }
     });
+  }
+}
+
+class _RaceEndpoint {
+  _RaceEndpoint(
+    this._endpointDispatch,
+    this._serializationManager,
+  );
+
+  final _is.EndpointDispatch _endpointDispatch;
+
+  final _is.SerializationManager _serializationManager;
+
+  _ida.Stream<_iu6djwce.RaceSnapshot> joinRace(
+    _ist.TestSessionBuilder sessionBuilder,
+    int protocolVersion,
+    String playerId,
+    _ida.Stream<_isr5c8r9.PlayerInput> input,
+  ) {
+    var _localTestStreamManager =
+        _ist.TestStreamManager<_iu6djwce.RaceSnapshot>();
+    _ist.callStreamFunctionAndHandleExceptions(
+      () async {
+        var _localUniqueSession =
+            (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+              endpoint: 'race',
+              method: 'joinRace',
+            );
+        var _localCallContext = await _endpointDispatch
+            .getMethodStreamCallContext(
+              createSessionCallback: (_) => _localUniqueSession,
+              endpointPath: 'race',
+              methodName: 'joinRace',
+              arguments: {
+                'protocolVersion': protocolVersion,
+                'playerId': playerId,
+              },
+              requestedInputStreams: ['input'],
+              serializationManager: _serializationManager,
+            );
+        await _localTestStreamManager.callStreamMethod(
+          _localCallContext,
+          _localUniqueSession,
+          {'input': input},
+        );
+      },
+      _localTestStreamManager.outputStreamController,
+    );
+    return _localTestStreamManager.outputStreamController.stream;
   }
 }

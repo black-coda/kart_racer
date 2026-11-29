@@ -14,6 +14,10 @@ import 'dart:async' as _ida;
 import 'package:http/http.dart' as _i85jenna;
 import 'package:kart_racer_client/src/protocol/greetings/greeting.dart'
     as _ivnggm9w;
+import 'package:kart_racer_client/src/protocol/race/player_input.dart'
+    as _i317z739;
+import 'package:kart_racer_client/src/protocol/race/race_snapshot.dart'
+    as _i6t80mbk;
 import 'package:serverpod_auth_core_client/serverpod_auth_core_client.dart'
     as _iacc;
 import 'package:serverpod_auth_idp_client/serverpod_auth_idp_client.dart'
@@ -365,6 +369,44 @@ class EndpointGreeting extends _isc.EndpointRef {
       );
 }
 
+/// Streaming entry point for the M2 network spike: one shared room.
+///
+/// A client calls [joinRace] with the protocol version it speaks, a
+/// player id, and a stream of its inputs; the server answers with the
+/// room's snapshot stream over the same call. The real game replaces
+/// the fake simulation inside [RaceRoom] in a later milestone.
+/// {@category Endpoint}
+class EndpointRace extends _isc.EndpointRef {
+  EndpointRace(_isc.EndpointCaller caller) : super(caller);
+
+  @override
+  String get name => 'race';
+
+  /// Joins the shared room.
+  ///
+  /// Throws [ProtocolMismatch] as a typed stream error when
+  /// [protocolVersion] is not [currentProtocolVersion]. The call ends
+  /// when the client cancels, when [input] closes, or when the room
+  /// closes; all three paths remove the player from the room.
+  _ida.Stream<_i6t80mbk.RaceSnapshot> joinRace(
+    int protocolVersion,
+    String playerId,
+    _ida.Stream<_i317z739.PlayerInput> input,
+  ) =>
+      caller.callStreamingServerEndpoint<
+        _ida.Stream<_i6t80mbk.RaceSnapshot>,
+        _i6t80mbk.RaceSnapshot
+      >(
+        'race',
+        'joinRace',
+        {
+          'protocolVersion': protocolVersion,
+          'playerId': playerId,
+        },
+        {'input': input},
+      );
+}
+
 class Modules {
   Modules(Client client) {
     serverpod_auth_idp = _iaic.Caller(client);
@@ -406,6 +448,7 @@ class Client extends _isc.ServerpodClientShared {
     emailIdp = EndpointEmailIdp(this);
     jwtRefresh = EndpointJwtRefresh(this);
     greeting = EndpointGreeting(this);
+    race = EndpointRace(this);
     modules = Modules(this);
   }
 
@@ -415,6 +458,8 @@ class Client extends _isc.ServerpodClientShared {
 
   late final EndpointGreeting greeting;
 
+  late final EndpointRace race;
+
   late final Modules modules;
 
   @override
@@ -422,6 +467,7 @@ class Client extends _isc.ServerpodClientShared {
     'emailIdp': emailIdp,
     'jwtRefresh': jwtRefresh,
     'greeting': greeting,
+    'race': race,
   };
 
   @override

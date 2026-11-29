@@ -10,6 +10,8 @@
 // ignore_for_file: invalid_use_of_internal_member
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
+import 'package:kart_racer_server/src/generated/race/player_input.dart'
+    as _isr5c8r9;
 import 'package:serverpod/serverpod.dart' as _is;
 import 'package:serverpod_auth_core_server/serverpod_auth_core_server.dart'
     as _iacs;
@@ -18,6 +20,7 @@ import 'package:serverpod_auth_idp_server/serverpod_auth_idp_server.dart'
 import '../auth/email_idp_endpoint.dart' as _iuc1hd5t;
 import '../auth/jwt_refresh_endpoint.dart' as _inwq3ztq;
 import '../greetings/greeting_endpoint.dart' as _il624ik7;
+import '../race/race_endpoint.dart' as _idje6r5t;
 
 class Endpoints extends _is.EndpointDispatch {
   @override
@@ -48,6 +51,12 @@ class Endpoints extends _is.EndpointDispatch {
         ..initialize(
           server,
           'greeting',
+          null,
+        ),
+      'race': _idje6r5t.RaceEndpoint()
+        ..initialize(
+          server,
+          'race',
           null,
         ),
     };
@@ -367,6 +376,45 @@ class Endpoints extends _is.EndpointDispatch {
                     session,
                     params['name'],
                   ),
+        ),
+      },
+    );
+    connectors['race'] = _is.EndpointConnector(
+      name: 'race',
+      endpoint: endpoints['race']!,
+      methodConnectors: {
+        'joinRace': _is.MethodStreamConnector(
+          name: 'joinRace',
+          params: {
+            'protocolVersion': _is.ParameterDescription(
+              name: 'protocolVersion',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+            'playerId': _is.ParameterDescription(
+              name: 'playerId',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          streamParams: {
+            'input': _is.StreamParameterDescription<_isr5c8r9.PlayerInput>(
+              name: 'input',
+              nullable: false,
+            ),
+          },
+          returnType: _is.MethodStreamReturnType.streamType,
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+                Map<String, Stream> streamParams,
+              ) => (endpoints['race'] as _idje6r5t.RaceEndpoint).joinRace(
+                session,
+                params['protocolVersion'],
+                params['playerId'],
+                streamParams['input']!.cast<_isr5c8r9.PlayerInput>(),
+              ),
         ),
       },
     );
