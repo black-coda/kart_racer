@@ -3,7 +3,12 @@
   "mcp": {
     "serverpod": {
       "type": "local",
-      "command": ["serverpod", "mcp-server", "--server-dir", "kart_racer_server"],
+      "command": [
+        "/Users/black-coda/.pub-cache/bin/serverpod",
+        "mcp-server",
+        "--server-dir",
+        "/Users/black-coda/Workspace/flutter/games/kart_racer/kart_racer_server"
+      ],
       "enabled": true
     },
     "dart-mcp-server": {
