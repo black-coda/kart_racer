@@ -12,7 +12,7 @@ Update this list at the end of every completed step. Do not start a milestone un
  
 - [x] M0: Feasibility spike (renderer on macOS/desktop and a real Android phone)
 - [x] M1: Core package (headless simulation, tests)
-- [ ] M2: Network spike (can Serverpod host race rooms?)
+- [x] M2: Network spike (can Serverpod host race rooms?)
 - [ ] M3: Single-player prototype (playable lap with bots)
 - [ ] M4: Multiplayer race
 - [ ] M5: Persistence and meta-game

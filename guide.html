@@ -138,7 +138,7 @@
   <div class="wrap">
     <h1>Kart Racer — Milestone Guide</h1>
     <p class="subtitle">A detailed report of the work done at each milestone.</p>
-    <p class="meta">Last updated: 2026-11-27 &middot; Reports use ASD-STE100 Simplified Technical English (Issue 9)</p>
+    <p class="meta">Last updated: 2026-11-30 &middot; Reports use ASD-STE100 Simplified Technical English (Issue 9)</p>
   </div>
 </header>
 
@@ -291,9 +291,65 @@ dart run bin/lap_time.dart</code></pre>
   <section class="milestone" id="m2">
     <div class="m-head">
       <h2>M2: Network spike</h2>
-      <span class="badge not-started">Not started</span>
+      <span class="badge complete">Complete</span>
     </div>
-    <p class="placeholder">This milestone starts after M1 is complete. The report will record the work here when the milestone ends.</p>
+    <p class="m-dates">Started: 2026-11-28 &middot; Completed: 2026-11-30</p>
+
+    <h3>Goal</h3>
+    <p>Decide with measurements if Serverpod can host race rooms. The alternative is a separate Dart process that runs the simulation.</p>
+
+    <h3>Completed work</h3>
+    <ul>
+      <li>Verified the Serverpod 4 streaming API in the current documentation. No code was written for this step.</li>
+      <li>Defined 7 protocol messages in Serverpod YAML files and ran <code>serverpod generate</code>. The messages are <code>PlayerInput</code>, <code>Vec3</code>, <code>PlayerSnapshot</code>, <code>RaceSnapshot</code>, <code>RaceEvent</code>, <code>RaceEventType</code>, and <code>ProtocolMismatch</code>.</li>
+      <li>Added <code>RaceRoom</code>: a player list in join order and a 30 Hz timer that broadcasts one snapshot per tick. The room runs a fake simulation that integrates position. It measures networking, not physics.</li>
+      <li>Added <code>RaceEndpoint.joinRace</code>: a streaming method with a protocol version check. A wrong version gets a typed <code>ProtocolMismatch</code> error before the player enters the room.</li>
+      <li>Built the CLI test client <code>tool/m2_test_client.dart</code>. It simulates N players over real WebSockets and measures round-trip time, snapshot intervals, and missed ticks.</li>
+      <li>Added a <code>--delay-ms</code> option. It starts a local TCP proxy that delays every byte in both directions. This simulates a bad network with no root access and no machine-wide changes.</li>
+      <li>Added the 4-player room limit after the developer decision. Join number 5 gets a typed <code>RoomFull</code> error, and the server writes a warning line.</li>
+      <li>Wrote the report <code>docs/m2-network-report.md</code> with all measurements and the recommendation.</li>
+      <li>Fixed the Serverpod MCP configuration. The config now uses the absolute path of the CLI, and the global CLI was re-activated. Logs now come through the MCP.</li>
+      <li>Appended a changelog entry at the end of every step.</li>
+    </ul>
+
+    <h3>Decisions</h3>
+    <ul>
+      <li>Race rooms stay in Serverpod. The developer approved this on 2026-11-30. M4 builds on it.</li>
+      <li>Race rooms are limited to 4 players. The limit lives in <code>RaceRoom.maxPlayers</code> and applies in code and in the report.</li>
+      <li>The remote-host test is skipped. The developer decided on local-only measurements on 2026-11-30.</li>
+      <li>The spike runs one shared room named <code>spike</code>. Multi-room selection is M4 work.</li>
+      <li>The round-trip time is input-to-ack time. It includes tick alignment, so it is an upper bound on network latency.</li>
+      <li>The fake simulation stays in the room until M4. M4 replaces it with the real <code>kart_racer_core</code> step and measures again.</li>
+    </ul>
+
+    <h3>Verification</h3>
+    <p>The team ran these commands in <code>kart_racer_server</code> and <code>kart_racer_flutter</code>:</p>
+    <pre><code>dart analyze --fatal-infos
+dart format --set-exit-if-changed .
+dart test
+dart run tool/m2_test_client.dart --players 4</code></pre>
+    <ul>
+      <li><code>dart analyze</code> and <code>dart format</code> show no problems in the server, the client package, and the tool.</li>
+      <li><code>dart test</code> passes all 9 tests. Two of them cover the 4-player limit.</li>
+      <li>Baseline with 2 players: round-trip time min 3.0 / avg 20.1 / max 49.2 ms, snapshot interval avg 33.0 ms, missed ticks 0.</li>
+      <li>With 50 ms delay each way: round-trip time min 111.1 / avg 125.9 ms. The delay adds exactly 100 ms. The cadence and the missed ticks do not change.</li>
+      <li>With 8 players: the snapshot interval stays at 33.0 ms for all players, missed ticks 0, and every snapshot carries all players.</li>
+      <li>With 8 players and 50 ms delay each way: round-trip time avg 138 ms, snapshot interval avg 33.1 ms, missed ticks 0.</li>
+      <li>With 5 players: player 4 gets <code>refused &mdash; room spike is full (max 4 players)</code> while players 0 to 3 finish the run.</li>
+      <li>The server log writes <code>refused player player4: room spike is full (4 players)</code> at warning level.</li>
+    </ul>
+
+    <h3>Acceptance criteria</h3>
+    <ul class="criteria">
+      <li class="done">A short report is in <code>docs/m2-network-report.md</code>.</li>
+      <li class="done">The report contains the measured latency and jitter.</li>
+      <li class="done">The report answers if the 30 Hz loop kept its timing under load. Result: yes, with 8 players and 0 missed ticks.</li>
+      <li class="done">The report contains a recommendation. Result: keep race rooms in Serverpod.</li>
+      <li class="done">The team waited for the developer decision before building on it. The developer approved on 2026-11-30.</li>
+    </ul>
+
+    <h3>Remaining work</h3>
+    <p>M2 is complete. M4 replaces the fake simulation with the real <code>kart_racer_core</code> step and runs this spike again. If the real step breaks the 33 ms tick budget, the team revisits the decision.</p>
   </section>
 
   <section class="milestone" id="m3">
