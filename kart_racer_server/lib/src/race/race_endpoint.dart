@@ -42,7 +42,20 @@ class RaceEndpoint extends Endpoint {
     }
 
     final room = _sharedRoom();
-    room.addPlayer(playerId);
+    if (!room.addPlayer(playerId)) {
+      // Thrown before the player is added and before the input stream
+      // is listened to, so no cleanup is needed — same shape as the
+      // ProtocolMismatch refusal above.
+      session.log(
+        'refused player $playerId: room ${room.roomId} is full '
+        '(${RaceRoom.maxPlayers} players)',
+        level: LogLevel.warning,
+      );
+      throw RoomFull(
+        message: 'room ${room.roomId} is full',
+        maxPlayers: RaceRoom.maxPlayers,
+      );
+    }
     session.log('player $playerId joined room ${room.roomId}');
 
     // The input stream closing (or failing) ends the whole call: a

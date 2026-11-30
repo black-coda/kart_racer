@@ -24,6 +24,7 @@ import 'race/protocol_mismatch.dart' as _in3c79lg;
 import 'race/race_event.dart' as _iinkqq6x;
 import 'race/race_event_type.dart' as _i3ge4qk3;
 import 'race/race_snapshot.dart' as _idqjsngs;
+import 'race/room_full.dart' as _ilyusoms;
 import 'race/vec3.dart' as _idn4lfqq;
 export 'greetings/greeting.dart';
 export 'race/player_input.dart';
@@ -32,6 +33,7 @@ export 'race/protocol_mismatch.dart';
 export 'race/race_event.dart';
 export 'race/race_event_type.dart';
 export 'race/race_snapshot.dart';
+export 'race/room_full.dart';
 export 'race/vec3.dart';
 
 class Protocol extends _is.DatabaseSerializationManager
@@ -54,6 +56,7 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_iinkqq6x.RaceEvent>,
           _is.getType<_i3ge4qk3.RaceEventType>,
           _is.getType<_idqjsngs.RaceSnapshot>,
+          _is.getType<_ilyusoms.RoomFull>,
           _is.getType<_idn4lfqq.Vec3>,
           _is.getType<_izw8z7ou.Greeting?>,
           _is.getType<_if6bvqye.PlayerInput?>,
@@ -62,6 +65,7 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_iinkqq6x.RaceEvent?>,
           _is.getType<_i3ge4qk3.RaceEventType?>,
           _is.getType<_idqjsngs.RaceSnapshot?>,
+          _is.getType<_ilyusoms.RoomFull?>,
           _is.getType<_idn4lfqq.Vec3?>,
           _is.getType<List<_ie64v758.PlayerSnapshot>>,
         ],
@@ -78,6 +82,7 @@ class Protocol extends _is.DatabaseSerializationManager
           'RaceEvent',
           'RaceEventType',
           'RaceSnapshot',
+          'RoomFull',
           'Vec3',
         ],
       );
@@ -136,6 +141,9 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == _idqjsngs.RaceSnapshot) {
       return _idqjsngs.RaceSnapshot.fromJson(data) as T;
     }
+    if (t == _ilyusoms.RoomFull) {
+      return _ilyusoms.RoomFull.fromJson(data) as T;
+    }
     if (t == _idn4lfqq.Vec3) {
       return _idn4lfqq.Vec3.fromJson(data) as T;
     }
@@ -162,6 +170,9 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (t == _is.getType<_idqjsngs.RaceSnapshot?>()) {
       return (data != null ? _idqjsngs.RaceSnapshot.fromJson(data) : null) as T;
+    }
+    if (t == _is.getType<_ilyusoms.RoomFull?>()) {
+      return (data != null ? _ilyusoms.RoomFull.fromJson(data) : null) as T;
     }
     if (t == _is.getType<_idn4lfqq.Vec3?>()) {
       return (data != null ? _idn4lfqq.Vec3.fromJson(data) : null) as T;
@@ -194,6 +205,7 @@ class Protocol extends _is.DatabaseSerializationManager
       _iinkqq6x.RaceEvent => 'RaceEvent',
       _i3ge4qk3.RaceEventType => 'RaceEventType',
       _idqjsngs.RaceSnapshot => 'RaceSnapshot',
+      _ilyusoms.RoomFull => 'RoomFull',
       _idn4lfqq.Vec3 => 'Vec3',
       _ => null,
     };
@@ -223,6 +235,8 @@ class Protocol extends _is.DatabaseSerializationManager
         return 'RaceEventType';
       case _idqjsngs.RaceSnapshot():
         return 'RaceSnapshot';
+      case _ilyusoms.RoomFull():
+        return 'RoomFull';
       case _idn4lfqq.Vec3():
         return 'Vec3';
     }
@@ -271,6 +285,9 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (dataClassName == 'RaceSnapshot') {
       return deserialize<_idqjsngs.RaceSnapshot>(data['data']);
+    }
+    if (dataClassName == 'RoomFull') {
+      return deserialize<_ilyusoms.RoomFull>(data['data']);
     }
     if (dataClassName == 'Vec3') {
       return deserialize<_idn4lfqq.Vec3>(data['data']);

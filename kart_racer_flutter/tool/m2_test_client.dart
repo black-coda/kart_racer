@@ -1,4 +1,4 @@
-// M2 spike test client (APP.md M2, task 4).
+// M2 spike test client (APP.md M2, task 4 and 5).
 //
 // Simulates players over real WebSockets: every player opens the
 // streaming `joinRace` call through the generated client, sends inputs
@@ -6,7 +6,13 @@
 // intervals. Start the development server first:
 //
 //   cd kart_racer_server && serverpod runner start
-//   cd kart_racer_flutter && dart run tool/m2_test_client.dart [host] [players]
+//   cd kart_racer_flutter && dart run tool/m2_test_client.dart \
+//       [--host URL] [--players N] [--delay-ms N]
+//
+// --delay-ms starts a local TCP proxy that delays every byte in both
+// directions (real wire-level latency, no root, no machine-wide
+// network changes). The delay is fixed, so it adds latency but no
+// jitter.
 
 // This is a measurement script: printing to stdout is the output.
 // ignore_for_file: avoid_print
@@ -30,8 +36,41 @@ const _runDuration = Duration(seconds: 10);
 const _closeTimeout = Duration(seconds: 2);
 
 Future<void> main(List<String> args) async {
-  final host = args.isNotEmpty ? args[0] : 'http://localhost:8080';
-  final playerCount = args.length > 1 ? int.parse(args[1]) : 2;
+  var host = 'http://localhost:8080';
+  var playerCount = 2;
+  var delayMs = 0;
+  for (var i = 0; i < args.length; i++) {
+    String requireValue() {
+      if (i + 1 >= args.length) {
+        throw ArgumentError('missing value for ${args[i]}');
+      }
+      return args[++i];
+    }
+
+    switch (args[i]) {
+      case '--host':
+        host = requireValue();
+      case '--players':
+        playerCount = int.parse(requireValue());
+      case '--delay-ms':
+        delayMs = int.parse(requireValue());
+      default:
+        throw ArgumentError(
+          'unknown argument ${args[i]}; use --host, --players or --delay-ms',
+        );
+    }
+  }
+
+  ServerSocket? proxy;
+  if (delayMs > 0) {
+    final target = Uri.parse(host);
+    proxy = await _startDelayProxy(delayMs, target.port);
+    host = 'http://127.0.0.1:${proxy.port}';
+    print(
+      'bad network: every byte delayed $delayMs ms '
+      '(proxy on port ${proxy.port} -> ${target.host}:${target.port})',
+    );
+  }
 
   print(
     'M2 spike: $playerCount players, ${_runDuration.inSeconds} s at 30 Hz, $host',
@@ -40,16 +79,78 @@ Future<void> main(List<String> args) async {
   final players = [
     for (var i = 0; i < playerCount; i++) _SpikePlayer(host, 'player$i'),
   ];
-  final results = await Future.wait(players.map((player) => player.run()));
+  final results = await Future.wait(
+    players.map((player) async {
+      try {
+        return await player.run();
+      } on RoomFull catch (error) {
+        // The room cap (RaceRoom.maxPlayers): refused players are a
+        // normal outcome, not a crash.
+        print(
+          '${player.playerId}: refused — ${error.message} '
+          '(max ${error.maxPlayers} players)',
+        );
+        return null;
+      }
+    }),
+  );
 
   for (final result in results) {
-    _printReport(result);
+    if (result != null) _printReport(result);
   }
   print(
     'Note: RTT is input-to-ack time. It includes up to one tick of server '
     'tick alignment per side, so it is an upper bound on network latency.',
   );
+  await proxy?.close();
   exit(0);
+}
+
+/// Starts a local TCP proxy that forwards every byte to the API
+/// server on [targetPort] after a fixed [delayMs]. This delays the
+/// WebSocket handshake and every frame in both directions: real
+/// wire-level latency, contained in this process. The delay is the
+/// same for every chunk, so chunk order (and TCP order) is preserved.
+Future<ServerSocket> _startDelayProxy(int delayMs, int targetPort) async {
+  final server = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+  server.listen((client) async {
+    final Socket target;
+    try {
+      target = await Socket.connect(InternetAddress.loopbackIPv4, targetPort);
+    } catch (_) {
+      client.destroy();
+      return;
+    }
+    // Each pipe only ever writes to (and destroys) its own
+    // destination socket, so one flag guards both. `Socket` has no
+    // `destroyed` getter, so we track it here.
+    void pipe(Socket from, Socket to) {
+      var closed = false;
+      void close() {
+        if (closed) return;
+        closed = true;
+        to.destroy();
+      }
+
+      from.listen(
+        (data) {
+          Future<void>.delayed(Duration(milliseconds: delayMs), () {
+            if (!closed) to.add(data);
+          });
+        },
+        onDone: () {
+          // Delay the close too, so pending data is not cut off.
+          Future<void>.delayed(Duration(milliseconds: delayMs), close);
+        },
+        onError: (_) => close(),
+        cancelOnError: true,
+      );
+    }
+
+    pipe(client, target);
+    pipe(target, client);
+  });
+  return server;
 }
 
 /// One simulated player: its own [Client] (its own WebSocket), inputs

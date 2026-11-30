@@ -1,0 +1,9 @@
+### Refused join: the room already holds its maximum number of
+### players. Thrown from the streaming join method; travels over the
+### stream as a typed error and closes the call.
+exception: RoomFull
+fields:
+  ### What went wrong.
+  message: String
+  ### The room's player limit.
+  maxPlayers: int

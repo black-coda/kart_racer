@@ -90,4 +90,21 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 50));
     expect(completed, isTrue);
   });
+
+  test('new players are refused once the room holds maxPlayers', () {
+    final room = RaceRoom(roomId: 'r5');
+    for (var i = 0; i < RaceRoom.maxPlayers; i++) {
+      expect(room.addPlayer('p$i'), isTrue, reason: 'seat $i accepted');
+    }
+    expect(room.playerCount, RaceRoom.maxPlayers);
+
+    // A fifth new id is refused and changes nothing.
+    expect(room.addPlayer('p4'), isFalse);
+    expect(room.playerCount, RaceRoom.maxPlayers);
+
+    // Re-adding an existing id is still allowed when full.
+    expect(room.addPlayer('p0'), isTrue);
+    expect(room.playerCount, RaceRoom.maxPlayers);
+    room.dispose();
+  });
 }

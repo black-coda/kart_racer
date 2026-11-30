@@ -32,6 +32,11 @@ class RaceRoom {
   static const tickInterval = Duration(microseconds: 33333);
   static const _tickSeconds = 1 / 30;
 
+  /// Player limit per room. Developer decision (2026-11-30): 4 players.
+  /// The M2 spike measured 8 players as a safety margin; 4 is the
+  /// design target.
+  static const maxPlayers = 4;
+
   /// Fake speeds: full throttle moves +Z, full steering moves +X.
   static const _forwardSpeed = 10.0;
   static const _strafeSpeed = 5.0;
@@ -51,12 +56,18 @@ class RaceRoom {
   /// Players in join order.
   int get playerCount => _players.length;
 
-  /// Adds a player in join order. Re-adding the same id does nothing.
-  void addPlayer(String playerId) {
+  /// Adds a player in join order. Re-adding the same id does nothing
+  /// and returns true. Returns false when the id is new and the room
+  /// already holds [maxPlayers] players.
+  bool addPlayer(String playerId) {
     if (_players.any((player) => player.playerId == playerId)) {
-      return;
+      return true;
+    }
+    if (_players.length >= maxPlayers) {
+      return false;
     }
     _players.add(_RoomPlayer(playerId));
+    return true;
   }
 
   /// Removes a player. Unknown ids are ignored.

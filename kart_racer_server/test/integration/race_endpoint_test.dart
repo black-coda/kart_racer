@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:kart_racer_server/src/generated/protocol.dart';
+import 'package:kart_racer_server/src/race/race_room.dart';
 import 'package:test/test.dart';
 
 // Import the generated test helper file, it contains everything you need.
@@ -123,6 +124,71 @@ void main() {
         await bobInput.close();
         await aliceDone.future.timeout(const Duration(seconds: 2));
         await bobDone.future.timeout(const Duration(seconds: 2));
+      },
+    );
+
+    test(
+      'when the room holds maxPlayers then a fifth join ends with a typed RoomFull',
+      () async {
+        final seats = [
+          for (var i = 0; i < RaceRoom.maxPlayers; i++)
+            StreamController<PlayerInput>(),
+        ];
+        final seatDone = [
+          for (var i = 0; i < RaceRoom.maxPlayers; i++) Completer<void>(),
+        ];
+        final seat0Seen = <RaceSnapshot>[];
+        final lateInput = StreamController<PlayerInput>();
+
+        try {
+          for (var i = 0; i < seats.length; i++) {
+            final snapshots = endpoints.race.joinRace(
+              sessionBuilder,
+              1,
+              'seat$i',
+              seats[i].stream,
+            );
+            snapshots.listen(
+              i == 0 ? seat0Seen.add : (_) {},
+              onDone: seatDone[i].complete,
+            );
+          }
+
+          // Wait until the room reports every seat taken.
+          await Future.doWhile(() async {
+            await Future<void>.delayed(const Duration(milliseconds: 20));
+            return !seat0Seen.any(
+              (snapshot) => snapshot.players.length == RaceRoom.maxPlayers,
+            );
+          }).timeout(const Duration(seconds: 2));
+
+          // The fifth join is refused with a typed error, over the stream.
+          final late = endpoints.race.joinRace(
+            sessionBuilder,
+            1,
+            'late',
+            lateInput.stream,
+          );
+          await expectLater(late, emitsError(isA<RoomFull>()));
+
+          // The refused player never entered the room.
+          expect(
+            seat0Seen.last.players.map((player) => player.playerId),
+            isNot(contains('late')),
+          );
+          expect(seat0Seen.last.players, hasLength(RaceRoom.maxPlayers));
+        } finally {
+          for (final controller in [...seats, lateInput]) {
+            if (controller.hasListener) {
+              await controller.close();
+            } else {
+              unawaited(controller.close());
+            }
+          }
+          for (final done in seatDone) {
+            await done.future.timeout(const Duration(seconds: 2));
+          }
+        }
       },
     );
   });
