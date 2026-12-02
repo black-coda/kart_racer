@@ -13,7 +13,7 @@ Update this list at the end of every completed step. Do not start a milestone un
 - [x] M0: Feasibility spike (renderer on macOS/desktop and a real Android phone)
 - [x] M1: Core package (headless simulation, tests)
 - [x] M2: Network spike (can Serverpod host race rooms?)
-- [ ] M3: Single-player prototype (playable lap with bots)
+- [x] M3: Single-player prototype (playable lap with bots)
 - [ ] M4: Multiplayer race
 - [ ] M5: Persistence and meta-game
 - [ ] M6: Game feel, content, extra platforms
@@ -29,6 +29,7 @@ Current pinned versions (fill in during M0, then do not change without asking):
  
 - Genre: arcade kart racing, short races (2 to 3 minutes), easy to pick up, drift and boost as skill options, simple items that create comebacks.
 - Inspiration: the feel and scope of Beach Buggy Racing. This is a legal and creative boundary, see Hard rule 1.
+- Design reference: `game_info.md` (a systems overview of the inspiration title). Every system it describes has a home in a milestone below; the six that did not were added on 2026-12-02.
 - Platforms: develop on desktop plus one Android phone first. iOS, Windows and Linux come in M6.
 - Multiplayer: online, server-validated, with client prediction and interpolation.
 ### The primary engineering goal
@@ -310,6 +311,7 @@ Each milestone lists: goal, concepts to explain first, tasks, acceptance criteri
 5. Simple ranking or leaderboard endpoint and a screen to show it.
 6. Kart selection screen (`features/garage`) using free or placeholder models.
 7. Reconnect to a race in progress if feasible.
+8. Rewards and unlocks earned after a race, recorded by the server, feeding the garage.
 **Acceptance criteria.** Profiles and race history persist across server restarts. Results are written by the server only. Migrations apply cleanly on a fresh database.
  
 ---
@@ -326,6 +328,11 @@ Possible tasks, to be prioritized with the developer, one at a time:
 - Menu polish and onboarding.
 - Additional platforms: iOS, Windows, Linux. Each needs the Flutter GPU enable step for that platform (VERIFY), and a performance check.
 - Performance pass on low-end Android: triangle budget, draw calls, texture sizes.
+- Deeper items: power-up deck selection and upgrades, beyond the first simple set.
+- Driver abilities: each driver pick gets one active or passive effect, kept out of the vehicle movement code (`game_info.md`'s architecture note).
+- Track hazards, shortcuts and ramps: interactive track elements on top of more tracks.
+- Game modes beyond a single race: championship series, drift attack, obstacle course.
+- Smarter AI: overtaking and collision avoidance, beyond lane following.
 ---
  
 ## 7. Assets
@@ -367,4 +374,7 @@ A step is done only when all of these are true:
 - Simulation rate beyond 30 Hz for local play.
 - Which authentication methods to support in M5.
 - Which items to include in M6.
+- Which driver abilities to include.
+- Which game modes to include beyond a single race.
+- Which track hazards, shortcuts and ramps to build.
  

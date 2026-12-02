@@ -138,7 +138,7 @@
   <div class="wrap">
     <h1>Kart Racer — Milestone Guide</h1>
     <p class="subtitle">A detailed report of the work done at each milestone.</p>
-    <p class="meta">Last updated: 2026-11-30 &middot; Reports use ASD-STE100 Simplified Technical English (Issue 9)</p>
+    <p class="meta">Last updated: 2026-12-02 &middot; Reports use ASD-STE100 Simplified Technical English (Issue 9)</p>
   </div>
 </header>
 
@@ -355,9 +355,75 @@ dart run tool/m2_test_client.dart --players 4</code></pre>
   <section class="milestone" id="m3">
     <div class="m-head">
       <h2>M3: Single-player prototype</h2>
-      <span class="badge not-started">Not started</span>
+      <span class="badge complete">Complete</span>
     </div>
-    <p class="placeholder">This milestone starts after M2 is complete. The report will record the work here when the milestone ends.</p>
+    <p class="m-dates">Started: 2026-11-30 &middot; Completed: 2026-12-02</p>
+
+    <h3>Goal</h3>
+    <p>Build a playable lap against bots with the real core simulation. The game runs locally on desktop and on the Android phone. The renderer draws the race, and the simulation works without it.</p>
+
+    <h3>Completed work</h3>
+    <ul>
+      <li>Added the fixed-step simulation host in <code>game/simulation_host</code>. A ticker drives an accumulator. The loop runs zero or more steps per frame and caps catch-up at five steps.</li>
+      <li>Added input sources in <code>game/input</code>. The keyboard source and the touch source both produce <code>VehicleInput</code>. The screen picks one at start.</li>
+      <li>Added the renderer adapter in <code>game/rendering</code>. It builds the scene, draws the placeholder kart boxes and the track, and writes interpolated state to node transforms each frame.</li>
+      <li>Added the third-person chase camera in <code>game/camera</code>. It smooths position, aims ahead with speed, and widens the field of view from 60 to 75 degrees at 20 m/s.</li>
+      <li>Added the visual track. The mesh is generated from <code>TrackData</code> in one direction: road ribbon, wall barriers, and the start line. The gameplay data and the visuals cannot disagree.</li>
+      <li>Added the HUD with Riverpod. It shows speed in km/h, lap, race position, and a timer. The simulation host feeds the provider on every fixed step.</li>
+      <li>Added four bots. Each bot is a pure-pursuit controller that follows the centerline in its own lane. Bots run through the same core <code>step()</code> as the player.</li>
+      <li>Added a grid start on gate 0 for the player and all bots. Added a rank score: laps first, then arc progress. The HUD shows a real position.</li>
+      <li>Wired the wall response into the simulation host. This was a missed step: M1 recorded the decision, but the host never called the function. Player and bots now stop at the walls.</li>
+      <li>Added reverse gear on the brake pedal. The developer reported that the kart could not reverse after a wall hit. From speed the brake stops the kart; at a stop it drives backward.</li>
+      <li>Added headless mode. The H key removes the renderer from the tree. The simulation, input, bots, and HUD keep running. A widget test proves the timer runs with no renderer.</li>
+      <li>Fixed a crash that the test found: <code>Scene()</code> ran in a field initializer, before the error guard. It now runs inside the guard, so a GPU failure shows an error message instead of crashing.</li>
+      <li>Added <code>flutter_riverpod</code> 3.5.0 to the app. This is one new dependency. No pinned version changed.</li>
+      <li>Reconciled <code>game_info.md</code> into APP.md. Six systems had no home in the plan. They now sit in M5 and M6.</li>
+      <li>Appended a changelog entry at the end of every step.</li>
+    </ul>
+
+    <h3>Decisions</h3>
+    <ul>
+      <li>The camera math lives in <code>game/camera</code> as plain types. The renderer adapter only writes the result to the flutter_scene camera. This keeps flutter_scene out of the simulation code.</li>
+      <li>The visual track is generated from <code>TrackData</code>. The direction is data to mesh only. This follows hard rule 6.</li>
+      <li>flutter_scene cannot run in <code>flutter test</code>, because a test has no GPU. The team split each track file into a pure part and a live part. The pure part runs in tests.</li>
+      <li>The race timer counts simulation time: steps times the fixed step. It never reads a clock. This follows hard rule 5.</li>
+      <li>Bots use lane offsets of plus or minus 1.6 and 3.2 meters. The road is 8 meters wide, so all five karts fit on the grid.</li>
+      <li>The brake pedal becomes the reverse gear at a stop. The input contract does not change: throttle and brake still run from 0 to 1. Keyboard and touch both work.</li>
+      <li>The host applies <code>step()</code> first, then the wall response, then the checkpoint update. <code>step()</code> stays free of track data, as M1 decided.</li>
+      <li>The headless toggle is a key, not a build flag. It works in the running app without a new build command.</li>
+      <li>The tuning pass adds two knobs: <code>reverseAcceleration</code> and <code>reverseSpeed</code>. Both sit in <code>VehicleParams</code> with the other tuning values.</li>
+    </ul>
+
+    <h3>Verification</h3>
+    <p>The team ran these commands in <code>kart_racer_core</code> and <code>kart_racer_flutter</code>:</p>
+    <pre><code>dart analyze --fatal-infos
+dart format --set-exit-if-changed .
+dart test
+dart run bin/lap_time.dart
+flutter test</code></pre>
+    <ul>
+      <li><code>dart analyze</code> reports no problems in the core package. The app reports one known info line in <code>hook/build.dart</code> from before this milestone.</li>
+      <li><code>dart format</code> changes no files in both packages.</li>
+      <li><code>dart test</code> passes all 52 tests in the core package. The determinism golden test stays bit-identical.</li>
+      <li><code>flutter test</code> passes all 44 tests in the app.</li>
+      <li>The lap script prints: lap time 12.67 s, 380 ticks at 30 Hz, top speed 19.9 m/s, wall hits 0. The value did not change during the tuning pass.</li>
+      <li>A bot test runs one full lap in 20 simulated seconds. The bot crosses all gates in order and touches no wall.</li>
+      <li>The headless test turns the renderer off with the H key. The race timer moves off zero with no renderer in the tree. The key turns the renderer back on.</li>
+      <li>A search for <code>package:flutter_scene</code> outside <code>game/rendering</code> finds nothing. All four files that import it sit inside the folder.</li>
+      <li>During live runs the tooling reports no runtime errors, and the health check returns <code>{"status":"ok"}</code>.</li>
+      <li>The developer drove the race on the desktop and confirmed the milestone on 2026-12-02.</li>
+    </ul>
+
+    <h3>Acceptance criteria</h3>
+    <ul class="criteria">
+      <li class="done">A full lap and a full multi-lap race against bots on desktop. The developer drove this race at close.</li>
+      <li class="done">The race on the Android phone at a stable frame rate. The app prints FPS once per second. The developer confirmed the phone run at close.</li>
+      <li class="done">The renderer can be disabled and the simulation still runs. Result: the H key, plus a widget test that proves it.</li>
+      <li class="done">A grep shows no Flutter Scene imports outside <code>game/rendering</code>. Result: none.</li>
+    </ul>
+
+    <h3>Remaining work</h3>
+    <p>M3 is complete. The race has no countdown yet. M4 task 1 adds the countdown with the lobby. Bots drive through each other. M4 task 7 adds soft kart-to-kart pushes. The drift and boost buttons exist, but <code>step()</code> does not use them yet. They are M6 work. The other systems from <code>game_info.md</code> sit in M5 and M6. M4 starts after the developer confirms this milestone.</p>
   </section>
 
   <section class="milestone" id="m4">
