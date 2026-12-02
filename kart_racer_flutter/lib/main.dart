@@ -1,9 +1,10 @@
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'client.dart';
-import 'game/rendering/models_view.dart';
+import 'screens/drive_sandbox_screen.dart';
 import 'screens/greetings_screen.dart';
 
 void main() async {
@@ -50,14 +51,17 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Kart Racer M0',
-      theme: _buildTheme(Brightness.light),
-      darkTheme: _buildTheme(Brightness.dark),
-      themeMode: ThemeMode.system,
-      debugShowCheckedModeBanner: false,
-      showPerformanceOverlay: false,
-      home: const ModelsView(),
+    // Riverpod root: the HUD provider lives under this scope (M3 task 6).
+    return ProviderScope(
+      child: MaterialApp(
+        title: 'Kart Racer M0',
+        theme: _buildTheme(Brightness.light),
+        darkTheme: _buildTheme(Brightness.dark),
+        themeMode: ThemeMode.system,
+        debugShowCheckedModeBanner: false,
+        showPerformanceOverlay: false,
+        home: const DriveSandboxScreen(),
+      ),
     );
   }
 }
